@@ -21,6 +21,10 @@ the notes of the version's GitHub Release.
 
 - The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1).
 
+### Fixed
+
+- The e-mail field of the configuration screen now uses the `string` type, the one the store accepts (it was `text`).
+
 ### Removed
 
 - The template demo devices, the Open-Meteo example and their tests and documentation.

@@ -33,7 +33,7 @@
     },
     {
       "key": "email",
-      "type": "text",
+      "type": "string",
       "required": true,
       "label": {
         "en": "E-mail",
