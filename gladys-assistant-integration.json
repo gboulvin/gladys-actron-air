@@ -4,176 +4,302 @@
   "name": "Actron Air",
   "description": {
     "en": "Actron Air air conditioning (Neo, Que): zones, setpoint, mode, fan",
-    "fr": "Intégration Actron Air pour Gladys Assistant.",
-    "de": "Actron Air-Integration für Gladys Assistant.",
-    "es": "Integración de Actron Air para Gladys Assistant."
+    "fr": "Climatisation Actron Air (Neo, Que) : zones, consigne, mode, ventilation",
+    "de": "Actron-Air-Klimaanlage (Neo, Que): Zonen, Solltemperatur, Modus, Lüfter",
+    "es": "Aire acondicionado Actron Air (Neo, Que): zonas, consigna, modo, ventilador"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-actron-air:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-actron-air/main/cover.png",
   "categories": ["climate"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
       },
-      "links": [
-        {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
-        }
-      ]
+      "description": {
+        "en": "Sign in with the e-mail and password of your Actron Air (Neo or Que) app account. The integration talks to the Actron cloud.",
+        "fr": "Connectez-vous avec l'e-mail et le mot de passe de votre compte Actron Air (Neo ou Que). L'intégration passe par le cloud Actron.",
+        "de": "Melden Sie sich mit E-Mail und Passwort Ihres Actron-Air-Kontos (Neo oder Que) an. Die Integration nutzt die Actron-Cloud.",
+        "es": "Inicie sesión con el correo y la contraseña de su cuenta Actron Air (Neo o Que). La integración usa la nube de Actron."
+      }
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "key": "email",
+      "type": "text",
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "placeholder": {
+        "en": "you@example.com",
+        "fr": "vous@exemple.fr",
+        "de": "sie@beispiel.de",
+        "es": "usted@ejemplo.es"
+      }
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "password",
+      "type": "secret",
+      "required": true,
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      }
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
       "required": false,
-      "default": 300,
+      "default": 60,
       "min": 60,
-      "max": 3600
+      "max": 3600,
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
+      "description": {
+        "en": "How often the cloud is read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture du cloud, en secondes (une minute minimum).",
+        "de": "Wie oft die Cloud gelesen wird, in Sekunden (mindestens eine Minute).",
+        "es": "Con qué frecuencia se lee la nube, en segundos (mínimo un minuto)."
+      }
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "timeout_seconds": 30,
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      }
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "mode_changed",
+      "label": {
+        "en": "Mode changed",
+        "fr": "Mode modifié",
+        "de": "Modus geändert",
+        "es": "Modo cambiado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The operating mode of an air conditioner changed.",
+        "fr": "Le mode de fonctionnement d'un climatiseur a changé.",
+        "de": "Der Betriebsmodus einer Klimaanlage hat sich geändert.",
+        "es": "El modo de funcionamiento de un aire acondicionado cambió."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Air conditioner",
+            "fr": "Climatiseur",
+            "de": "Klimaanlage",
+            "es": "Aire acondicionado"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "mode",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "system_offline",
+      "label": {
+        "en": "System offline",
+        "fr": "Système hors ligne",
+        "de": "System offline",
+        "es": "Sistema sin conexión"
+      },
+      "description": {
+        "en": "An air conditioner lost its connection to the Actron cloud.",
+        "fr": "Un climatiseur a perdu sa connexion au cloud Actron.",
+        "de": "Eine Klimaanlage hat die Verbindung zur Actron-Cloud verloren.",
+        "es": "Un aire acondicionado perdió la conexión con la nube de Actron."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Air conditioner",
+            "fr": "Climatiseur",
+            "de": "Klimaanlage",
+            "es": "Aire acondicionado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_mode",
+      "timeout_seconds": 30,
+      "label": {
+        "en": "Set the mode",
+        "fr": "Régler le mode",
+        "de": "Modus einstellen",
+        "es": "Establecer el modo"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Change the operating mode of an air conditioner.",
+        "fr": "Change le mode de fonctionnement d'un climatiseur.",
+        "de": "Ändert den Betriebsmodus einer Klimaanlage.",
+        "es": "Cambia el modo de funcionamiento de un aire acondicionado."
+      },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Air conditioner",
+            "fr": "Climatiseur",
+            "de": "Klimaanlage",
+            "es": "Aire acondicionado"
+          },
           "required": true
+        },
+        {
+          "key": "mode",
+          "type": "select",
+          "required": true,
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          },
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "en": "Auto",
+                "fr": "Auto",
+                "de": "Auto",
+                "es": "Auto"
+              }
+            },
+            {
+              "value": "cool",
+              "label": {
+                "en": "Cool",
+                "fr": "Froid",
+                "de": "Kühlen",
+                "es": "Frío"
+              }
+            },
+            {
+              "value": "heat",
+              "label": {
+                "en": "Heat",
+                "fr": "Chaud",
+                "de": "Heizen",
+                "es": "Calor"
+              }
+            },
+            {
+              "value": "fan",
+              "label": {
+                "en": "Fan",
+                "fr": "Ventilation",
+                "de": "Lüfter",
+                "es": "Ventilador"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "applied",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Mode applied",
+            "fr": "Mode appliqué",
+            "de": "Modus angewendet",
+            "es": "Modo aplicado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh",
+      "timeout_seconds": 30,
+      "label": {
+        "en": "Refresh the systems",
+        "fr": "Actualiser les systèmes",
+        "de": "Systeme aktualisieren",
+        "es": "Actualizar los sistemas"
+      },
+      "description": {
+        "en": "Read the Actron cloud right now.",
+        "fr": "Lit le cloud Actron immédiatement.",
+        "de": "Liest die Actron-Cloud sofort.",
+        "es": "Lee la nube de Actron ahora mismo."
+      },
+      "outputs": [
+        {
+          "key": "systems",
+          "type": "number",
+          "label": {
+            "en": "Systems found",
+            "fr": "Systèmes trouvés",
+            "de": "Gefundene Systeme",
+            "es": "Sistemas encontrados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "actron_status",
+      "icon": "wind",
+      "action_timeout_seconds": 30,
+      "label": {
+        "en": "Actron Air",
+        "fr": "Actron Air",
+        "de": "Actron Air",
+        "es": "Actron Air"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Room temperature and state of each air conditioner, with a refresh button.",
+        "fr": "Température et état de chaque climatiseur, avec un bouton actualiser.",
+        "de": "Raumtemperatur und Zustand jeder Klimaanlage, mit Aktualisieren-Taste.",
+        "es": "Temperatura y estado de cada aire acondicionado, con botón de actualizar."
+      }
     }
   ]
 }

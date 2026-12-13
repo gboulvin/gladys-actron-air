@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d6b"/>
+      <stop offset="1" stop-color="#1e88c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- wall air-conditioner unit -->
+  <rect x="170" y="110" width="460" height="130" rx="28" fill="#ffffff"/>
+  <rect x="200" y="196" width="400" height="14" rx="7" fill="#b9d9ee"/>
+  <circle cx="568" cy="150" r="9" fill="#3fbf7f"/>
+  <!-- air flow -->
+  <g fill="none" stroke="#d6efff" stroke-width="10" stroke-linecap="round">
+    <path d="M250 275 q30 30 0 60 t0 60"/>
+    <path d="M330 275 q30 30 0 60 t0 60"/>
+    <path d="M410 275 q30 30 0 60 t0 60"/>
+    <path d="M490 275 q30 30 0 60 t0 60"/>
+    <path d="M570 275 q30 30 0 60 t0 60"/>
+  </g>
+  <text x="400" y="480" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="700" fill="#ffffff">Actron Air</text>
+</svg>

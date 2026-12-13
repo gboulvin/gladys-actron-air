@@ -10,11 +10,24 @@ Actron Air air conditioning (Neo, Que): zones, setpoint, mode, fan
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+Open the **Configuration** tab and enter the e-mail and password of your Actron Air (Neo or Que) app account. The integration uses the Actron cloud (internet required). The password is exchanged once for a pairing token stored in the integration's private volume; the password itself is never kept. The **Refresh interval** sets how often the cloud is read (one minute minimum). Use **Test the connection** to check your account.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+Click **Scan** in Gladys: each air conditioner and each existing zone appears as a device.
+
+- **Air conditioner**: power, mode, fan speed, target temperature, room temperature and humidity.
+- **Zone**: on/off, temperature and target temperature.
+
+Values: mode 0 = auto, 1 = cool, 2 = heat, 4 = fan only; fan speed 0 = auto, 1 = low, 2 = medium, 3 = high. The target temperature sets the heating setpoint in heat mode and the cooling one otherwise. Temperatures are in Celsius.
+
+## Scenes and dashboards
+
+- **Trigger "Mode changed"**: fired when the mode of an air conditioner changes between two reads (variable: `mode`).
+- **Trigger "System offline"**: fired when a system loses its connection to the cloud.
+- **Action "Set the mode"**: changes the mode of an air conditioner (auto, cool, heat, fan).
+- **Action "Refresh the systems"**: reads the cloud right away (output: number of systems).
+- **Widget "Actron Air"**: live room temperature, state of each system and a refresh button.
 
 ## Help
 
