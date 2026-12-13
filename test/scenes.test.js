@@ -1,93 +1,118 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
+import { createClient } from '../src/actron.js';
+import { DEFAULT_CONFIG } from '../src/config.js';
+import { externalIdsOf } from '../src/ids.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
-import { normalizeConfig } from '../src/config.js';
+import { createSystemStore } from '../src/system.js';
+import { STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
+import { createFakeCloud } from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
 
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
-
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+async function setup({ sync = true } = {}) {
+  const cloud = createFakeCloud();
+  const client = createClient({
+    fetchImpl: cloud.fetch,
+    dataDir: await mkdtemp(join(tmpdir(), 'a-')),
+  });
+  client.setCredentials({ email: 'me@example.com', password: 'pw' });
+  const store = createSystemStore({ client, getConfig: () => DEFAULT_CONFIG });
   const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
+  if (sync) await store.sync(gladys, { force: true });
+  return { cloud, gladys, ctx: { client, store } };
+}
 
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
+test('set_mode sends the mode and returns the declared outputs', async () => {
+  const { cloud, gladys, ctx } = await setup();
+  const device = externalIdsOf(gladys, 'AB12').ac.device;
+  const outputs = await SCENE_ACTIONS.set_mode(gladys, { fields: { device, mode: 'heat' }, ctx });
+  assert.deepEqual(outputs, { applied: true });
+  assert.equal(JSON.parse(cloud.calls.at(-1).body).command['UserAirconSettings.Mode'], 'HEAT');
+  assert.equal(gladys.fake.sceneEvents.length, 0, 'an action never fires a trigger');
+  const declared = manifest.scene_actions
+    .find((a) => a.key === 'set_mode')
+    .outputs.map((o) => o.key);
+  assert.deepEqual(Object.keys(outputs), declared);
 });
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
+test('set_mode fails on an unknown device or mode', async () => {
+  const { gladys, ctx } = await setup();
+  await assert.rejects(
+    SCENE_ACTIONS.set_mode(gladys, { fields: { device: 'x', mode: 'cool' }, ctx }),
+    /Unknown/,
+  );
+  const device = externalIdsOf(gladys, 'AB12').ac.device;
+  await assert.rejects(
+    SCENE_ACTIONS.set_mode(gladys, { fields: { device, mode: 'zzz' }, ctx }),
+    /Unsupported/,
   );
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
-  }
+test('refresh reads the cloud and returns the system count', async () => {
+  const { gladys, ctx } = await setup({ sync: false });
+  assert.deepEqual(await SCENE_ACTIONS.refresh(gladys, { ctx }), { systems: 1 });
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
+test('every scene action key has a handler and the reverse', () => {
+  assert.deepEqual(
+    Object.keys(SCENE_ACTIONS).sort(),
+    manifest.scene_actions.map((a) => a.key).sort(),
+  );
+});
+
+test('the widget content is valid, live tiles point at published features', async () => {
+  const { gladys, ctx } = await setup();
+  const content = await WIDGETS[STATUS_WIDGET].get(gladys, {
+    settings: {},
+    language: 'en',
+    units: 'metric',
+    ctx,
   });
-  assert.deepEqual(outputs, { signalled: false });
+  assert.deepEqual(validateWidgetContent(content), []);
+  const tiles = content.components.filter((c) => c.device_feature);
+  assert.equal(tiles.length, 1);
+  assert.equal(tiles[0].device_feature, externalIdsOf(gladys, 'AB12').ac.temperature);
+});
+
+test('the widget explains an empty account, and stays valid', async () => {
+  const { gladys, ctx } = await setup({ sync: false });
+  const content = await WIDGETS[STATUS_WIDGET].get(gladys, {
+    settings: {},
+    language: 'en',
+    units: 'metric',
+    ctx,
+  });
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(content.components[0].type, 'text');
+});
+
+test('the refresh button refreshes and answers a short toast; unknown actions fail', async () => {
+  const { gladys, ctx } = await setup({ sync: false });
+  const widget = WIDGETS[STATUS_WIDGET];
+  const toast = await widget.action(gladys, {
+    actionKey: 'refresh',
+    params: {},
+    settings: {},
+    ctx,
+  });
+  assert.ok(toast.en && toast.en.length <= 200);
+  assert.equal(ctx.store.snapshots().length, 1);
+  await assert.rejects(
+    widget.action(gladys, { actionKey: 'x', params: {}, settings: {}, ctx }),
+    /Unknown widget action/,
+  );
+});
+
+test('refreshWidgets nudges every widget', () => {
+  const gladys = createFakeGladys();
+  refreshWidgets(gladys);
+  assert.deepEqual(gladys.fake.widgetRefreshes, Object.keys(WIDGETS));
 });

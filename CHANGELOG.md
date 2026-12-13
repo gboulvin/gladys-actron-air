@@ -12,6 +12,17 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the Actron Air integration, created from the Gladys JavaScript template.
+- First version of the Actron Air integration (Neo and Que systems, through the Actron cloud): one device per air conditioner (power, mode, fan speed, target temperature, room temperature, humidity) and per zone (on/off, temperature, target temperature).
+- Scene triggers `mode_changed` and `system_offline`, scene actions `set_mode` and `refresh`, dashboard widget `actron_status`.
+- "Test the connection" button, e-mail and password configuration, refresh interval.
+- English, French, German and Spanish manifest texts and documentation, and a cover image.
+
+### Changed
+
+- The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1).
+
+### Removed
+
+- The template demo devices, the Open-Meteo example and their tests and documentation.
 
 [Unreleased]: https://github.com/gboulvin/gladys-actron-air/commits/main
