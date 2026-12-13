@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
 ### Added
 
 - First version of the Actron Air integration (Neo and Que systems, through the Actron cloud): one device per air conditioner (power, mode, fan speed, target temperature, room temperature, humidity) and per zone (on/off, temperature, target temperature).
@@ -29,4 +31,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices, the Open-Meteo example and their tests and documentation.
 
-[Unreleased]: https://github.com/gboulvin/gladys-actron-air/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-actron-air/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-actron-air/releases/tag/v1.1.0
