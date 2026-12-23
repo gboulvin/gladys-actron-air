@@ -66,3 +66,10 @@ test('sendCommand posts a set-settings command with the bearer token', async () 
     command: { 'UserAirconSettings.isOn': false, type: 'set-settings' },
   });
 });
+
+test('every request carries a deadline, so a silent cloud cannot block the integration', async () => {
+  const { cloud, client } = await setup();
+  await client.listSystems();
+  assert.ok(cloud.calls.length > 0);
+  for (const call of cloud.calls) assert.ok(call.signal instanceof AbortSignal, call.path);
+});

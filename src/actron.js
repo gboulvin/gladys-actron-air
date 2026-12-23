@@ -13,6 +13,9 @@ import { dirname, join } from 'node:path';
 export const BASE_URL = 'https://nimbus.actronair.com.au';
 const DEVICE_NAME = 'Gladys Assistant';
 const DEVICE_ID = 'gladys-actron-air';
+// `fetch` alone waits up to 5 minutes for a silent server: every request gives
+// up after this deadline.
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 export function createClient({
   fetchImpl = globalThis.fetch,
@@ -36,7 +39,12 @@ export function createClient({
       body = JSON.stringify(json);
     }
     if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetchImpl(`${baseUrl}${path}`, { method, headers, body });
+    const response = await fetchImpl(`${baseUrl}${path}`, {
+      method,
+      headers,
+      body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     if (!response.ok) {
       const error = new Error(`Actron cloud answered HTTP ${response.status} on ${path}`);
       error.status = response.status;
