@@ -37,9 +37,9 @@ export function createFakeCloud({ status = STATUS, failPairing = false } = {}) {
   const cloud = {
     calls,
     status,
-    fetch: async (url, { method = 'GET', headers = {}, body } = {}) => {
+    fetch: async (url, { method = 'GET', headers = {}, body, signal } = {}) => {
       const path = new URL(url).pathname + new URL(url).search;
-      calls.push({ method, path, headers, body });
+      calls.push({ method, path, headers, body, signal });
       const reply = (data, code = 200) => ({
         ok: code < 400,
         status: code,
